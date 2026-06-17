@@ -1,0 +1,6 @@
+{
+  "name": "StockFolio",
+  "description": "Advanced Stock Trading and Portfolio Management System with AI-based predictions, risk analysis, and real-time visualization.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["AI Insights", "Portfolio Tracking", "Market Analysis"]
+}

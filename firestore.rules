@@ -1,0 +1,81 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    
+    function isValidId(id) { 
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); 
+    }
+    
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+    
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- User Profile Rules ---
+    
+    function isValidUser(data) {
+      return data.uid is string && data.uid == request.auth.uid &&
+             data.email is string && data.email.size() <= 256 &&
+             data.walletBalance is number && data.walletBalance >= 0 &&
+             data.keys().hasAll(['uid', 'email', 'walletBalance']) &&
+             data.keys().size() >= 3;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false; // Blanket user listing forbidden
+      
+      allow create: if isOwner(userId) && isValidUser(incoming()) && 
+                       incoming().createdAt == request.time;
+      
+      allow update: if isOwner(userId) && (
+        // Action: Update Balance
+        (incoming().diff(existing()).affectedKeys().hasOnly(['walletBalance', 'updatedAt']) && 
+         incoming().walletBalance is number && incoming().walletBalance >= 0) ||
+        // Action: Update Profile
+        (incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'updatedAt']))
+      );
+      
+      // Holdings Subcollection
+      match /holdings/{ticker} {
+        allow read: if isOwner(userId);
+        allow write: if isOwner(userId) && isValidId(ticker);
+      }
+      
+      // Transactions Subcollection
+      match /transactions/{txId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(txId) && 
+                         incoming().timestamp == request.time;
+      }
+      
+      // Alerts Subcollection
+      match /alerts/{alertId} {
+        allow read: if isOwner(userId);
+        allow write: if isOwner(userId) && isValidId(alertId);
+      }
+    }
+  }
+}

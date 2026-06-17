@@ -1,0 +1,76 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "User account information and wallet balance",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "displayName": { "type": "string" },
+        "walletBalance": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "walletBalance"]
+    },
+    "StockHolding": {
+      "title": "Stock Holding",
+      "description": "Information about a stock owned by a user",
+      "type": "object",
+      "properties": {
+        "ticker": { "type": "string" },
+        "name": { "type": "string" },
+        "shares": { "type": "number" },
+        "avgPrice": { "type": "number" },
+        "sector": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ticker", "shares", "avgPrice"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "History of buy/sell operations",
+      "type": "object",
+      "properties": {
+        "ticker": { "type": "string" },
+        "name": { "type": "string" },
+        "type": { "type": "string", "enum": ["BUY", "SELL"] },
+        "shares": { "type": "number" },
+        "price": { "type": "number" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ticker", "type", "shares", "price", "timestamp"]
+    },
+    "Alert": {
+      "title": "Price Alert",
+      "description": "User defined price triggers",
+      "type": "object",
+      "properties": {
+        "ticker": { "type": "string" },
+        "condition": { "type": "string", "enum": ["ABOVE", "BELOW"] },
+        "price": { "type": "number" },
+        "status": { "type": "string", "enum": ["ACTIVE", "TRIGGERED", "PAUSED"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ticker", "condition", "price", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "Primary user profile"
+    },
+    "/users/{userId}/holdings/{ticker}": {
+      "schema": "StockHolding",
+      "description": "User's current stock positions"
+    },
+    "/users/{userId}/transactions/{txId}": {
+      "schema": "Transaction",
+      "description": "User's transaction history"
+    },
+    "/users/{userId}/alerts/{alertId}": {
+      "schema": "Alert",
+      "description": "User's price alerts"
+    }
+  }
+}
